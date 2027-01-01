@@ -49,6 +49,22 @@ test('Columns growing and narrowing restores legal column count while preserving
   ] })
 })
 
+test('Columns Cut derives selection and remainder from the same field snapshot', () => {
+  const calls = []
+  const result = capabilities.clipboard.slice(source(), {
+    field(key) {
+      if (calls.includes(key)) throw new Error('Second selection read for ' + key)
+      calls.push(key)
+      if (key === 'column:first') return { before: '', selected: '<b>Alpha</b>', after: '', whole: true }
+      if (key === 'column:second') return { before: '', selected: 'Br', after: 'avo', whole: false }
+      return null
+    },
+  })
+  assert.deepEqual(calls, ['column:first', 'column:second', 'column:third'])
+  assert.deepEqual(result.parts[0].data.columns.map(c => c.content), ['<b>Alpha</b>', 'Br', ''])
+  assert.deepEqual(result.remaining.columns.map(c => c.content), ['', 'avo', '<i>Charlie</i>'])
+})
+
 test('Columns Cut carries layout and selected fields but never leaks text from an unselected column', () => {
   const original = source()
   const field = key => key === 'column:second'

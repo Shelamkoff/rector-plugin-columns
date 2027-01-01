@@ -1,13 +1,13 @@
 import { isRichTextEmpty } from '@shelamkoff/rector-model/shared/richTextEmpty.js'
 // @ts-check
-import { definitionStyles } from '../shared/definitionStyles.js'
+import { definitionStyles } from '@shelamkoff/rector-model/plugins/shared/definitionStyles.js'
 import { setSanitizedHtml } from '@shelamkoff/rector-model/plugin-kit/index.js'
 import { setTrustedHtml } from '@shelamkoff/rector-model/shared/sanitize/sanitizeHtml.js'
-import { retainControlFocus } from '../shared/retainControlFocus.js'
+import { retainControlFocus } from '@shelamkoff/rector-model/plugins/shared/retainControlFocus.js'
 import { columnsDataSchema } from '@shelamkoff/rector-model/shared/blockSchemas/columns.js'
 import { acceptsTextPayload, richTextFromPayload } from '@shelamkoff/rector-model/plugins/shared/textConversion.js'
-import { createTextSelectionSlice } from '../shared/textSelectionSlice.js'
-import { mergeRichText } from '../shared/mergeRichText.js'
+import { createTextSelectionSlice } from '@shelamkoff/rector-model/plugins/shared/textSelectionSlice.js'
+import { mergeRichText } from '@shelamkoff/rector-model/plugins/shared/mergeRichText.js'
 import {
   COLUMNS_ICON,
   COLUMNS_STYLES,
@@ -76,16 +76,14 @@ export function createColumnsPlugin(config = {}) {
     clipboard:Object.freeze({
       slice(data,context){
         let any=false
-        const selected=data.columns.map(column=>{
+        const selected=[],remaining=[]
+        for(const column of data.columns){
           const field=context.field(`column:${column.id}`)
           if(field)any=true
-          return {...column,content:field?.selected??''}
-        })
+          selected.push({...column,content:field?.selected??''})
+          remaining.push(field?{...column,content:field.before+field.after}:{...column})
+        }
         if(!any)throw new Error('Columns clipboard selection is empty')
-        const remaining=data.columns.map(column=>{
-          const field=context.field(`column:${column.id}`)
-          return field?{...column,content:field.before+field.after}:{...column}
-        })
         return {
           parts:[{kind:/** @type {'local-block'} */ ('local-block'),data:{layout:data.layout,columns:selected}}],
           remaining:{layout:data.layout,columns:remaining},
